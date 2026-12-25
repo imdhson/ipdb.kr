@@ -1,4 +1,15 @@
-app.log
-app.pid
-ipdb
-main
+# Compiled binaries
+/ipdb
+/ipdb.exe
+/ipdb.new
+/main
+/main.exe
+
+# Runtime logs and PID files
+*.log
+*.pid
+iphistory.txt
+
+# OS and editor files
+.DS_Store
+Thumbs.db

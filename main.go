@@ -2,464 +2,466 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"crypto/rand"
+	"embed"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"html/template"
-	"io"
 	"log"
 	"net"
 	"net/http"
 	"net/netip"
-
 	"os"
+	"os/signal"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
-	"unsafe"
 )
 
-var historyFile = "iphistory.txt"
+//go:embed templates/index.html
+var templateFS embed.FS
 
-var fileMutex sync.Mutex
+var indexTmpl = template.Must(template.ParseFS(templateFS, "templates/index.html"))
 
-type HistoryEntry struct {
-	Date string
-	IP   string
+const (
+	ptrLookupTimeout = 600 * time.Millisecond
+	ptrCacheTTL      = 5 * time.Minute
+	ptrCacheMaxSize  = 1024
+	maxHeaderValue   = 512
+)
+
+type IPInfo struct {
+	IP             string `json:"ip"`
+	Version        string `json:"version"`
+	Hostname       string `json:"hostname,omitempty"`
+	Country        string `json:"country,omitempty"`
+	UserAgent      string `json:"user_agent,omitempty"`
+	AcceptLanguage string `json:"accept_language,omitempty"`
 }
 
-// readHistory reads the IP history from the file for a specific user
-// SECURITY: Filter history by userIP to prevent information disclosure (users seeing other users' IPs)
-func readHistory(userIP string) ([]HistoryEntry, error) {
-	fileMutex.Lock()
-	defer fileMutex.Unlock()
+type pageData struct {
+	IPInfo
+	JSONPreview string
+	Nonce       string
+}
 
-	var history []HistoryEntry
+type ptrEntry struct {
+	hostname  string
+	expiresAt time.Time
+}
 
-	// ⚡ Bolt: Use os.ReadFile instead of bufio.Scanner for tiny files (<1024 bytes)
-	// Reduces allocations from ~30 to ~6 and improves speed by ~20%
-	data, err := os.ReadFile(historyFile)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return history, nil
-		}
-		return nil, err
+type ptrCache struct {
+	mu       sync.RWMutex
+	entries  map[string]ptrEntry
+	lookupFn func(ctx context.Context, addr string) ([]string, error)
+}
+
+func newPTRCache(lookupFn func(ctx context.Context, addr string) ([]string, error)) *ptrCache {
+	if lookupFn == nil {
+		lookupFn = net.DefaultResolver.LookupAddr
+	}
+	return &ptrCache{
+		entries:  make(map[string]ptrEntry),
+		lookupFn: lookupFn,
+	}
+}
+
+func (c *ptrCache) lookup(ctx context.Context, addr netip.Addr) string {
+	if !addr.IsValid() || !addr.IsGlobalUnicast() || addr.IsPrivate() {
+		return ""
 	}
 
-	// ⚡ Bolt: Zero-allocation string conversion for read-only parsing
-	// Reduces allocations to 1 (just the slice) and improves execution time by ~22%
-	s := unsafe.String(unsafe.SliceData(data), len(data))
+	key := addr.String()
+	now := time.Now()
 
-	// ⚡ Bolt: Pre-allocate slice capacity by counting lines
-	// Reduces allocations by ~75% and improves speed by ~30%
-	lines := strings.Count(s, "\n")
-	if lines > 0 {
-		history = make([]HistoryEntry, 0, lines)
+	c.mu.RLock()
+	entry, ok := c.entries[key]
+	c.mu.RUnlock()
+	if ok && now.Before(entry.expiresAt) {
+		return entry.hostname
 	}
 
-	for len(s) > 0 {
-		var line string
-		line, s, _ = strings.Cut(s, "\n")
-		if line == "" {
-			continue
-		}
-		line = strings.TrimSuffix(line, "\r")
-		if date, ip, found := strings.Cut(line, "|"); found {
-			if ip == userIP {
-				history = append(history, HistoryEntry{
-					Date: date,
-					IP:   ip,
-				})
+	lookupCtx, cancel := context.WithTimeout(ctx, ptrLookupTimeout)
+	defer cancel()
+
+	var hostname string
+	names, err := c.lookupFn(lookupCtx, key)
+	if err == nil && len(names) > 0 {
+		hostname = strings.TrimSuffix(strings.TrimSpace(names[0]), ".")
+	}
+
+	c.mu.Lock()
+	if len(c.entries) >= ptrCacheMaxSize {
+		for k, v := range c.entries {
+			if now.After(v.expiresAt) {
+				delete(c.entries, k)
 			}
 		}
-	}
-
-	return history, nil
-}
-
-// appendHistory appends a new entry to the IP history file and truncates if it gets too large
-func appendHistory(ip string) error {
-	fileMutex.Lock()
-	defer fileMutex.Unlock()
-
-	// Check file size
-	info, err := os.Stat(historyFile)
-	if err == nil && info.Size() > 1024 {
-		// Truncate file
-		err = os.WriteFile(historyFile, []byte(""), 0644)
-		if err != nil {
-			return err
+		if len(c.entries) >= ptrCacheMaxSize {
+			c.entries = make(map[string]ptrEntry)
 		}
 	}
-
-	file, err := os.OpenFile(historyFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-	if err != nil {
-		return err
+	c.entries[key] = ptrEntry{
+		hostname:  hostname,
+		expiresAt: now.Add(ptrCacheTTL),
 	}
-	defer file.Close()
+	c.mu.Unlock()
 
-	// ⚡ Bolt: Zero-allocation time formatting
-	// Reduces allocations from 1 to 0 and improves speed by ~35%
-	var buf [64]byte
-	bp := time.Now().AppendFormat(buf[:0], time.DateTime)
-	bp = append(bp, '|')
-	bp = append(bp, ip...)
-	bp = append(bp, '\n')
-	_, err = file.Write(bp)
-	return err
+	return hostname
 }
 
-// clearUserHistory removes entries matching the given IP from the history file
-// SECURITY: Prevents a user from deleting other users' history
-func clearUserHistory(userIP string) error {
-	fileMutex.Lock()
-	defer fileMutex.Unlock()
-
-	// ⚡ Bolt: Use os.ReadFile and process byte slice in-place
-	// Reduces allocations to 1 by eliminating string building and reduces execution time.
-	data, err := os.ReadFile(historyFile)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return err
+func parseAddr(raw string) (netip.Addr, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return netip.Addr{}, false
 	}
-
-	rem := data
-	outLen := 0
-	sep := []byte("\n")
-	cr := []byte("\r")
-	pipe := []byte("|")
-
-	for len(rem) > 0 {
-		var line []byte
-		var foundNl bool
-		line, rem, foundNl = bytes.Cut(rem, sep)
-
-		// To preserve existing behavior identically, only drop if found and matches.
-		// Even empty lines should be kept if that was the old behavior.
-		lineTrimmed := bytes.TrimSuffix(line, cr)
-		_, ipPart, found := bytes.Cut(lineTrimmed, pipe)
-
-		// Only drop the line if it's a valid entry and the IP matches the user's IP.
-		if !found || string(ipPart) != userIP {
-			// use append to safely manage length and capacity
-			outData := append(data[:outLen], line...)
-			outData = append(outData, '\n')
-			// Because we are modifying the backing array in place, we update data and outLen
-			data = outData
-			outLen = len(data)
-		} else if !foundNl {
-			// edge case: last line without newline which matched userIP, we shouldn't add anything.
-			// original behavior dropped the whole line.
+	if addr, err := netip.ParseAddr(s); err == nil {
+		return addr.Unmap(), true
+	}
+	if host, _, err := net.SplitHostPort(s); err == nil {
+		if addr, err := netip.ParseAddr(host); err == nil {
+			return addr.Unmap(), true
 		}
 	}
-
-	return os.WriteFile(historyFile, data[:outLen], 0644)
+	return netip.Addr{}, false
 }
 
-var (
-	indexTmpl *template.Template
-	termsTmpl *template.Template
-)
-
-func init() {
-	indexTmpl = template.Must(template.ParseFiles("templates/index.html"))
-	termsTmpl = template.Must(template.ParseFiles("templates/terms.html"))
+func isTrustedProxy(r *http.Request) bool {
+	remoteAddr, ok := parseAddr(r.RemoteAddr)
+	return ok && remoteAddr.IsLoopback()
 }
 
-func getIP(r *http.Request) string {
-	// 1. Get the direct RemoteAddr first
-	ip := r.RemoteAddr
-
-	// ⚡ Bolt: Fast, allocation-free IP parsing using netip
-	// Try parsing directly as AddrPort since RemoteAddr usually includes it
-	var parsedDirectIP netip.Addr
-	if addrPort, err := netip.ParseAddrPort(ip); err == nil {
-		parsedDirectIP = addrPort.Addr()
-	} else if addr, err := netip.ParseAddr(ip); err == nil {
-		// Fallback for IP without port
-		parsedDirectIP = addr
-	} else {
-		// Legacy fallback for odd formats
-		if host, _, err := net.SplitHostPort(ip); err == nil {
-			ip = host
-		} else {
-			if strings.Contains(ip, ":") {
-				if strings.HasPrefix(ip, "[") && strings.Contains(ip, "]:") {
-					idx := strings.LastIndex(ip, ":")
-					ip = strings.Trim(ip[:idx], "[]")
-				} else {
-					if host, _, found := strings.Cut(ip, ":"); found {
-						ip = host
-					}
+func extractClientIP(r *http.Request) netip.Addr {
+	remoteAddr, remoteOK := parseAddr(r.RemoteAddr)
+	if remoteOK && remoteAddr.IsLoopback() {
+		if addr, ok := parseAddr(r.Header.Get("CF-Connecting-IP")); ok {
+			return addr
+		}
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			for _, part := range strings.Split(xff, ",") {
+				if addr, ok := parseAddr(part); ok {
+					return addr
 				}
 			}
 		}
-		if addr, err := netip.ParseAddr(ip); err == nil {
-			parsedDirectIP = addr
-		}
 	}
+	return remoteAddr
+}
 
-	// SECURITY: Only trust proxy headers if request comes from a trusted proxy (local/private IP)
-	// This prevents IP spoofing attacks where external users forge these headers.
-	isTrustedProxy := parsedDirectIP.IsValid() && (parsedDirectIP.IsLoopback() || parsedDirectIP.IsPrivate() || parsedDirectIP.IsUnspecified())
-
-	if isTrustedProxy {
-		// 2. Cloudflare IP header
-		if proxyIP := r.Header.Get("CF-Connecting-IP"); proxyIP != "" {
-			if addr, err := netip.ParseAddr(proxyIP); err == nil {
-				return addr.String()
-			}
-		}
-
-		// 3. X-Forwarded-For header
-		// Assuming a fixed trusted proxy depth of 1, the client's real IP
-		// is the right-most IP appended by our immediate trusted proxy.
-		proxyIP := r.Header.Get("X-Forwarded-For")
-		if proxyIP != "" {
-			if idx := strings.LastIndexByte(proxyIP, ','); idx != -1 {
-				proxyIP = strings.TrimSpace(proxyIP[idx+1:])
-			} else {
-				proxyIP = strings.TrimSpace(proxyIP)
-			}
-			if addr, err := netip.ParseAddr(proxyIP); err == nil {
-				return addr.String()
-			}
-		}
+func ipVersion(addr netip.Addr) string {
+	if !addr.IsValid() {
+		return "Unknown"
 	}
-
-	if parsedDirectIP.IsValid() {
-		return parsedDirectIP.String()
+	if addr.Is4() {
+		return "IPv4"
 	}
-
+	if addr.Is6() {
+		return "IPv6"
+	}
 	return "Unknown"
 }
 
-func handleIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" && r.URL.Path != "/accept" {
-		http.NotFound(w, r)
-		return
+func sanitizeHeader(val string) string {
+	s := strings.TrimSpace(val)
+	if len(s) > maxHeaderValue {
+		s = s[:maxHeaderValue]
 	}
-
-	cookie, err := r.Cookie("terms")
-	if err != nil || cookie.Value != "accept" {
-		http.Redirect(w, r, "/terms", http.StatusFound)
-		return
-	}
-
-	ip := getIP(r)
-	if err := appendHistory(ip); err != nil {
-		log.Printf("Failed to append history: %v", err)
-	}
-
-	history, err := readHistory(ip)
-	if err != nil {
-		log.Printf("Failed to read history: %v", err)
-	}
-
-	data := struct {
-		IP      string
-		History []HistoryEntry
-	}{
-		IP:      ip,
-		History: history,
-	}
-
-	if err := indexTmpl.Execute(w, data); err != nil {
-		log.Printf("Template execution failed: %v", err)
-	}
+	return s
 }
 
-func handleTerms(w http.ResponseWriter, r *http.Request) {
-	ip := getIP(r)
-	data := struct {
-		IP string
-	}{
-		IP: ip,
+func parseCountry(r *http.Request) string {
+	if !isTrustedProxy(r) {
+		return ""
 	}
-
-	if err := termsTmpl.Execute(w, data); err != nil {
-		log.Printf("Template execution failed: %v", err)
+	code := strings.ToUpper(strings.TrimSpace(r.Header.Get("CF-IPCountry")))
+	if len(code) != 2 || code == "XX" || code == "T1" {
+		return ""
 	}
+	for i := 0; i < 2; i++ {
+		if code[i] < 'A' || code[i] > 'Z' {
+			return ""
+		}
+	}
+	return code
 }
 
-// extractHostFast extracts the host from a URL string without allocating memory
-func extractHostFast(u string) string {
-	if idx := strings.Index(u, "://"); idx != -1 {
-		u = u[idx+3:]
-	} else if strings.HasPrefix(u, "//") {
-		u = u[2:]
-	}
-	if idx := strings.IndexAny(u, "/?#"); idx != -1 {
-		u = u[:idx]
-	}
-	if idx := strings.IndexByte(u, '@'); idx != -1 {
-		u = u[idx+1:]
-	}
-	return u
+var cliUserAgents = []string{
+	"curl/",
+	"wget/",
+	"httpie/",
+	"xh/",
+	"fetch/",
+	"lynx/",
+	"w3m/",
+	"powershell/",
+	"windowspowershell/",
+	"python-requests/",
+	"python-urllib/",
+	"go-http-client/",
+	"libcurl/",
+	"aria2/",
+	"lwp-request/",
+	"http.rb/",
+	"node-fetch",
+	"undici",
 }
 
-// validateCSRF checks the Origin or Referer header to prevent CSRF attacks
-// SECURITY: Ensures state-changing POST requests come from our own site
-func validateCSRF(r *http.Request) bool {
-	// ⚡ Bolt: Fast, zero-allocation URL host extraction
-	// Reduces allocations in hot paths by avoiding url.Parse()
-	origin := r.Header.Get("Origin")
-	if origin != "" {
-		if extractHostFast(origin) == r.Host {
+func isCLIRequest(r *http.Request) bool {
+	ua := strings.ToLower(strings.TrimSpace(r.UserAgent()))
+	for _, prefix := range cliUserAgents {
+		if strings.Contains(ua, prefix) {
 			return true
 		}
 	}
 
-	referer := r.Header.Get("Referer")
-	if referer != "" {
-		if extractHostFast(referer) == r.Host {
-			return true
-		}
+	accept := strings.ToLower(r.Header.Get("Accept"))
+	if strings.Contains(accept, "text/plain") && !strings.Contains(accept, "text/html") {
+		return true
 	}
 
 	return false
 }
 
-func handleSendAccept(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-		return
+func generateNonce() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return ""
 	}
-	if !validateCSRF(r) {
-		http.Error(w, "Forbidden - CSRF check failed", http.StatusForbidden)
-		return
-	}
-
-	cookie := &http.Cookie{
-		Name:     "terms",
-		Value:    "accept",
-		Path:     "/",
-		MaxAge:   60 * 60 * 24,
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-	}
-	http.SetCookie(w, cookie)
-
-	w.Header().Set("Content-Type", "text/html")
-	// ⚡ Bolt: Use io.WriteString instead of w.Write([]byte(...))
-	// Reduces allocations from 1 to 0 and improves speed by ~70%
-	io.WriteString(w, "<meta http-equiv='refresh' content='0;url=/' />\n<h1>Wait...</h1>")
+	return base64.StdEncoding.EncodeToString(b)
 }
 
-func handleSendReject(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-		return
+func setCommonSecurityHeaders(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	h.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Cache-Control", "no-store")
+	if isTrustedProxy(r) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		h.Set("Strict-Transport-Security", "max-age=300")
 	}
-	if !validateCSRF(r) {
-		http.Error(w, "Forbidden - CSRF check failed", http.StatusForbidden)
-		return
-	}
-
-	cookie := &http.Cookie{
-		Name:     "terms",
-		Value:    "reject",
-		Path:     "/",
-		MaxAge:   60 * 60 * 24,
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-	}
-	http.SetCookie(w, cookie)
-
-	w.Header().Set("Content-Type", "text/html")
-	// ⚡ Bolt: Use io.WriteString instead of w.Write([]byte(...))
-	// Reduces allocations from 1 to 0 and improves speed by ~70%
-	io.WriteString(w, "<meta http-equiv='refresh' content='0;url=/' />\n<h1>Wait...</h1>")
 }
 
-func handleSendRemove(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+type app struct {
+	ptr *ptrCache
+}
+
+func newApp(ptr *ptrCache) *app {
+	if ptr == nil {
+		ptr = newPTRCache(nil)
+	}
+	return &app{ptr: ptr}
+}
+
+func (a *app) buildIPInfo(r *http.Request, addr netip.Addr) IPInfo {
+	ipStr := "unknown"
+	if addr.IsValid() {
+		ipStr = addr.String()
+	}
+
+	return IPInfo{
+		IP:             ipStr,
+		Version:        ipVersion(addr),
+		Hostname:       a.ptr.lookup(r.Context(), addr),
+		Country:        parseCountry(r),
+		UserAgent:      sanitizeHeader(r.UserAgent()),
+		AcceptLanguage: sanitizeHeader(r.Header.Get("Accept-Language")),
+	}
+}
+
+func (a *app) handleRoot(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		setCommonSecurityHeaders(w, r)
+		http.NotFound(w, r)
 		return
 	}
-	if !validateCSRF(r) {
-		http.Error(w, "Forbidden - CSRF check failed", http.StatusForbidden)
+
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		setCommonSecurityHeaders(w, r)
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 		return
 	}
 
-	ip := getIP(r)
-	if err := clearUserHistory(ip); err != nil {
-		log.Printf("Failed to clear history: %v", err)
+	setCommonSecurityHeaders(w, r)
+	w.Header().Add("Vary", "User-Agent")
+	w.Header().Add("Vary", "Accept")
+
+	addr := extractClientIP(r)
+	ipStr := "unknown"
+	if addr.IsValid() {
+		ipStr = addr.String()
 	}
 
-	w.Header().Set("Content-Type", "text/html")
-	// ⚡ Bolt: Use io.WriteString instead of w.Write([]byte(...))
-	// Reduces allocations from 1 to 0 and improves speed by ~70%
-	io.WriteString(w, "<meta http-equiv='refresh' content='0;url=/terms/sendreject' />\n<h1>Wait...</h1>")
+	if isCLIRequest(r) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if r.Method == http.MethodHead {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		_, _ = w.Write([]byte(ipStr + "\n"))
+		return
+	}
+
+	info := a.buildIPInfo(r, addr)
+	var jsonBuf bytes.Buffer
+	jsonEnc := json.NewEncoder(&jsonBuf)
+	jsonEnc.SetEscapeHTML(false)
+	jsonEnc.SetIndent("", "  ")
+	if err := jsonEnc.Encode(info); err != nil {
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	nonce := generateNonce()
+	csp := strings.Join([]string{
+		"default-src 'none'",
+		"style-src 'nonce-" + nonce + "'",
+		"script-src 'nonce-" + nonce + "' 'strict-dynamic'",
+		"img-src 'self' data:",
+		"base-uri 'none'",
+		"object-src 'none'",
+		"frame-ancestors 'none'",
+		"form-action 'none'",
+		"require-trusted-types-for 'script'",
+	}, "; ")
+
+	data := pageData{
+		IPInfo:      info,
+		JSONPreview: strings.TrimSpace(jsonBuf.String()),
+		Nonce:       nonce,
+	}
+
+	var buf bytes.Buffer
+	if err := indexTmpl.Execute(&buf, data); err != nil {
+		log.Printf("Template execution failed: %v", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Security-Policy", csp)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	_, _ = buf.WriteTo(w)
 }
 
-// neuteredFileSystem prevents directory listing by returning os.ErrNotExist for directories.
-// SECURITY: Prevents information disclosure vulnerabilities where users can list directory contents.
-type neuteredFileSystem struct {
-	fs http.FileSystem
+func (a *app) handleJSON(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		setCommonSecurityHeaders(w, r)
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
+	}
+
+	setCommonSecurityHeaders(w, r)
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	addr := extractClientIP(r)
+	info := a.buildIPInfo(r, addr)
+
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(info); err != nil {
+		log.Printf("JSON encoding failed: %v", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+	_, _ = buf.WriteTo(w)
 }
 
-func (nfs neuteredFileSystem) Open(path string) (http.File, error) {
-	f, err := nfs.fs.Open(path)
-	if err != nil {
-		return nil, err
+func (a *app) handleRobots(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		setCommonSecurityHeaders(w, r)
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
 	}
 
-	s, err := f.Stat()
-	if err != nil {
-		f.Close()
-		return nil, err
+	setCommonSecurityHeaders(w, r)
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if r.Method == http.MethodHead {
+		w.WriteHeader(http.StatusOK)
+		return
 	}
-
-	if s.IsDir() {
-		f.Close()
-		return nil, os.ErrNotExist
-	}
-
-	return f, nil
+	_, _ = w.Write([]byte("User-agent: *\nAllow: /\n"))
 }
 
-// applySecurityHeaders adds security headers to the response
-func applySecurityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("X-XSS-Protection", "1; mode=block")
-		w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;")
-		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
-		next.ServeHTTP(w, r)
-	})
+func (a *app) handleFavicon(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		setCommonSecurityHeaders(w, r)
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+		return
+	}
+
+	setCommonSecurityHeaders(w, r)
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *app) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", a.handleRoot)
+	mux.HandleFunc("/json", a.handleJSON)
+	mux.HandleFunc("/robots.txt", a.handleRobots)
+	mux.HandleFunc("/favicon.ico", a.handleFavicon)
+	return mux
+}
+
+func resolveListenAddr() string {
+	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
+		if strings.HasPrefix(port, ":") {
+			return port
+		}
+		return ":" + port
+	}
+	return ":8080"
 }
 
 func main() {
-	// Static files
-	http.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(neuteredFileSystem{http.Dir("assets")})))
-	http.Handle("/images/", http.StripPrefix("/images/", http.FileServer(neuteredFileSystem{http.Dir("images")})))
+	application := newApp(nil)
+	addr := resolveListenAddr()
 
-	// Routes
-	http.HandleFunc("/", handleIndex)
-	http.HandleFunc("/accept", handleIndex) // Handled same as root
-	http.HandleFunc("/terms", handleTerms)
-	http.HandleFunc("/terms/sendaccept", handleSendAccept)
-	http.HandleFunc("/terms/sendreject", handleSendReject)
-	http.HandleFunc("/sendremove", handleSendRemove)
-
-	// Wrap the default ServeMux with security headers
-	handler := applySecurityHeaders(http.DefaultServeMux)
-
-	server := &http.Server{
-		Addr:              ":8080",
-		Handler:           handler,
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           application.routes(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
-		IdleTimeout:       120 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 16,
 	}
 
-	log.Println("Server started on :8080")
-	if err := server.ListenAndServe(); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			log.Printf("Graceful shutdown error: %v", err)
+		}
+	}()
+
+	log.Printf("Server started on %s", addr)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("Server failed: %v", err)
 	}
 }

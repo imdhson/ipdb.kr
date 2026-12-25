@@ -1,97 +1,847 @@
-<!DOCTYPE HTML>
-<!--
-	Stellar by HTML5 UP
-	html5up.net | @ajlkn
-	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
--->
+<!DOCTYPE html>
 <html lang="en">
-	<head>
-		<title>{{.IP}} - IP Dashboard</title>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<!--[if lte IE 8]><script src="/assets/js/ie/html5shiv.js"></script><![endif]-->
-		<link rel="stylesheet" href="/assets/css/main.css" />
-		<!--[if lte IE 9]><link rel="stylesheet" href="/assets/css/ie9.css" /><![endif]-->
-		<!--[if lte IE 8]><link rel="stylesheet" href="/assets/css/ie8.css" /><![endif]-->
-	</head>
-	<body>
-		<!-- Wrapper -->
-			<div id="wrapper">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>{{.IP}} — ip.cciicc.cc</title>
+	<meta name="description" content="Instant public IP address lookup, reverse DNS (PTR), request metadata, and CLI/JSON API at ip.cciicc.cc.">
+	<meta property="og:title" content="ip.cciicc.cc — Public IP &amp; CLI/JSON API">
+	<meta property="og:description" content="Check your public IPv4/IPv6 address, reverse DNS, and request metadata via browser, curl, or /json.">
+	<meta property="og:type" content="website">
+	<meta property="og:url" content="https://ip.cciicc.cc/">
+	<link rel="canonical" href="https://ip.cciicc.cc/">
+	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='15%25' stop-color='%23e37682'/%3E%3Cstop offset='85%25' stop-color='%235f4d93'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23fff' stroke-width='3.5'/%3E%3Cellipse cx='32' cy='32' rx='8' ry='16' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cline x1='16' y1='32' x2='48' y2='32' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+	<style nonce="{{.Nonce}}">
+		:root {
+			color-scheme: light dark;
 
-				<!-- Header -->
-					<header id="header" class="alt">
-						<h1>{{.IP}}</h1>
-						<h2>Your IP Address.</h2>
-						<p>by <a href="/">ip.cciicc.cc</a></p>
-					</header>
+			/* Signature Stellar palette (light) */
+			--bg-fallback-light: #935d8c;
+			--bg-grad-start-light: #e37682;
+			--bg-grad-end-light: #5f4d93;
+			--card-bg-light: #ffffff;
+			--card-alt-light: #f7f7f7;
+			--code-bg-light: #f4f2f8;
+			--text-primary-light: #3d3a4b;
+			--text-secondary-light: #636363;
+			--text-muted-light: #767286;
+			--border-light: #e2e0e8;
+			--accent-link-light: #5f4d93;
+			--accent-focus-light: #5f4d93;
+			--btn-hover-light: rgba(95, 77, 147, 0.08);
+			--shadow-light: 0 18px 45px rgba(45, 29, 71, 0.22);
+			--tip-bg-light: #2b243c;
+			--tip-fg-light: #ffffff;
 
-				<!-- Nav -->
-					<nav id="nav" aria-label="Main navigation">
-						<ul>
-							<li><a href="#dash" class="active" aria-current="page">Dashboard</a></li>
-							<li><a href="/terms">Terms</a></li>
-						</ul>
-					</nav>
+			/* Twilight Stellar palette (dark) */
+			--bg-fallback-dark: #2a1f3d;
+			--bg-grad-start-dark: #5c2a4b;
+			--bg-grad-end-dark: #1d1838;
+			--card-bg-dark: #1c1929;
+			--card-alt-dark: #242036;
+			--code-bg-dark: #14111f;
+			--text-primary-dark: #f2effa;
+			--text-secondary-dark: #c9c3dc;
+			--text-muted-dark: #9c94b8;
+			--border-dark: #352f4d;
+			--accent-link-dark: #b9a4f4;
+			--accent-focus-dark: #8cc9f0;
+			--btn-hover-dark: rgba(140, 201, 240, 0.14);
+			--shadow-dark: 0 20px 50px rgba(0, 0, 0, 0.45);
+			--tip-bg-dark: #f2effa;
+			--tip-fg-dark: #1c1929;
 
-				<!-- Main -->
-					<div id="main">
+			/* Active tokens (default light) */
+			--bg-fallback: var(--bg-fallback-light);
+			--bg-grad-start: var(--bg-grad-start-light);
+			--bg-grad-end: var(--bg-grad-end-light);
+			--card-bg: var(--card-bg-light);
+			--card-alt: var(--card-alt-light);
+			--code-bg: var(--code-bg-light);
+			--text-primary: var(--text-primary-light);
+			--text-secondary: var(--text-secondary-light);
+			--text-muted: var(--text-muted-light);
+			--border: var(--border-light);
+			--accent-link: var(--accent-link-light);
+			--accent-focus: var(--accent-focus-light);
+			--btn-hover: var(--btn-hover-light);
+			--shadow: var(--shadow-light);
+			--tip-bg: var(--tip-bg-light);
+			--tip-fg: var(--tip-fg-light);
 
-						<!-- Introduction -->
-							<section id="dash" class="main">
-								<div class="spotlight">
-									<div class="content">
-										<header class="major">
-											<h2>IP Dashboard</h2>
-										</header>
-										<p><a href="#footer" class="scrolly">Go to Bottom.</a></p>
-										<div class="table-wrapper" tabindex="0" role="region" aria-label="IP History">
-											<table class="alt">
-												<thead>
-													<tr>
-														<th scope="col">Date</th>
-														<th scope="col">IP</th>
-													</tr>
-												</thead>
-												<tbody>
-													{{if .History}}
-														{{range .History}}
-														<tr>
-															<td>{{.Date}}</td>
-															<td>{{.IP}}</td>
-														</tr>
-														{{end}}
-													{{else}}
-														<tr>
-															<td colspan="2" class="align-center">No IP history found.</td>
-														</tr>
-													{{end}}
-												</tbody>
-											 </table>
-										 </div>
-										 <ul class="actions">
-											<li>
-												<form method="POST" action="/sendremove" style="display:inline;" onsubmit="if(confirm('Are you sure you want to remove your IP history?')) { var btn = this.querySelector('button'); btn.classList.add('disabled'); btn.disabled = true; btn.innerText='Wait...'; return true; } return false;">
-													<button type="submit" class="button{{if not .History}} disabled{{end}}" role="button" aria-label="Remove IP history" style="cursor: pointer;" {{if not .History}}disabled aria-disabled="true" title="No history to remove"{{end}}>Remove</button>
-												</form>
-											</li>
-										</ul>
-									</div>
-								</div>
-							</section>
-				<!-- Footer -->
-					<footer id="footer">
-						<p class="copyright">&copy; <a href="http://git.imdhson.com/">dhson</a>. Design: <a href="https://html5up.net">HTML5 UP</a>. <a href="https://github.com/imdhson/ipdb.kr">Github</a>. <a href="/terms">Terms</a>. <a href="#header" class="scrolly">Go to Top</a>.</p>
-					</footer>
+			--stellar-bar: linear-gradient(90deg, #efa8b0, #a89cc8, #8cc9f0);
+			--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+			--font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--bg-fallback: var(--bg-fallback-dark);
+				--bg-grad-start: var(--bg-grad-start-dark);
+				--bg-grad-end: var(--bg-grad-end-dark);
+				--card-bg: var(--card-bg-dark);
+				--card-alt: var(--card-alt-dark);
+				--code-bg: var(--code-bg-dark);
+				--text-primary: var(--text-primary-dark);
+				--text-secondary: var(--text-secondary-dark);
+				--text-muted: var(--text-muted-dark);
+				--border: var(--border-dark);
+				--accent-link: var(--accent-link-dark);
+				--accent-focus: var(--accent-focus-dark);
+				--btn-hover: var(--btn-hover-dark);
+				--shadow: var(--shadow-dark);
+				--tip-bg: var(--tip-bg-dark);
+				--tip-fg: var(--tip-fg-dark);
+			}
+		}
+
+		@supports (color: light-dark(white, black)) {
+			:root {
+				--bg-fallback: light-dark(var(--bg-fallback-light), var(--bg-fallback-dark));
+				--bg-grad-start: light-dark(var(--bg-grad-start-light), var(--bg-grad-start-dark));
+				--bg-grad-end: light-dark(var(--bg-grad-end-light), var(--bg-grad-end-dark));
+				--card-bg: light-dark(var(--card-bg-light), var(--card-bg-dark));
+				--card-alt: light-dark(var(--card-alt-light), var(--card-alt-dark));
+				--code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+				--text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+				--text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+				--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+				--border: light-dark(var(--border-light), var(--border-dark));
+				--accent-link: light-dark(var(--accent-link-light), var(--accent-link-dark));
+				--accent-focus: light-dark(var(--accent-focus-light), var(--accent-focus-dark));
+				--btn-hover: light-dark(var(--btn-hover-light), var(--btn-hover-dark));
+				--tip-bg: light-dark(var(--tip-bg-light), var(--tip-bg-dark));
+				--tip-fg: light-dark(var(--tip-fg-light), var(--tip-fg-dark));
+			}
+		}
+
+		*, *::before, *::after {
+			box-sizing: border-box;
+		}
+
+		html {
+			scroll-behavior: smooth;
+		}
+
+		body {
+			margin: 0;
+			min-height: 100dvh;
+			font-family: var(--font-sans);
+			font-size: 16px;
+			line-height: 1.65;
+			color: var(--text-primary);
+			background-color: var(--bg-fallback);
+			background-image:
+				radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.14), transparent 45%),
+				linear-gradient(45deg, var(--bg-grad-start) 15%, var(--bg-grad-end) 85%);
+			background-attachment: fixed;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		h1, h2, h3 {
+			text-wrap: balance;
+		}
+
+		p {
+			text-wrap: pretty;
+		}
+
+		.wrapper {
+			width: min(56rem, calc(100% - 2rem));
+			margin-inline: auto;
+			padding-block: clamp(2.25rem, 6vw, 4.5rem) 3rem;
+		}
+
+		/* Header (Stellar alt style) */
+		.site-header {
+			text-align: center;
+			color: #ffffff;
+			padding-block: 0.5rem 2.75rem;
+		}
+
+		.badge-row {
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
+			margin-bottom: 1rem;
+		}
+
+		.badge {
+			display: inline-flex;
+			align-items: center;
+			padding: 0.2rem 0.75rem;
+			border-radius: 999px;
+			font-size: 0.8125rem;
+			font-weight: 600;
+			letter-spacing: 0.04em;
+			color: #ffffff;
+			background: rgba(255, 255, 255, 0.16);
+			border: 1px solid rgba(255, 255, 255, 0.3);
+			backdrop-filter: blur(6px);
+		}
+
+		.hero-ip-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: center;
+			gap: 0.75rem 1rem;
+			margin-bottom: 0.75rem;
+		}
+
+		.hero-ip {
+			margin: 0;
+			font-family: var(--font-mono);
+			font-size: clamp(1.65rem, 5.5vw, 3.15rem);
+			font-weight: 600;
+			letter-spacing: -0.02em;
+			line-height: 1.15;
+			font-variant-numeric: tabular-nums;
+			overflow-wrap: anywhere;
+			color: #ffffff;
+			text-shadow: 0 2px 14px rgba(30, 16, 54, 0.22);
+		}
+
+		.hero-sub {
+			margin: 0;
+			font-size: 1.0625rem;
+			color: rgba(255, 255, 255, 0.86);
+		}
+
+		.hero-sub a {
+			color: #ffffff;
+			text-decoration: none;
+			border-bottom: 1px dotted rgba(255, 255, 255, 0.65);
+			transition: border-color 0.2s ease, opacity 0.2s ease;
+		}
+
+		.hero-sub a:hover,
+		.hero-sub a:focus-visible {
+			border-bottom-color: #ffffff;
+			opacity: 0.95;
+		}
+
+		/* Hero copy button */
+		.copy-wrap {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+		}
+
+		.copy-btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.4rem;
+			min-inline-size: 2.5rem;
+			min-block-size: 2.5rem;
+			padding: 0.45rem 0.9rem;
+			border-radius: 8px;
+			font: inherit;
+			font-size: 0.875rem;
+			font-weight: 500;
+			cursor: pointer;
+			transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+		}
+
+		.copy-btn:active {
+			transform: translateY(1px);
+		}
+
+		.copy-btn:focus-visible,
+		a:focus-visible {
+			outline: 2px solid var(--accent-focus);
+			outline-offset: 2px;
+		}
+
+		.copy-btn--hero {
+			color: #ffffff;
+			background: rgba(255, 255, 255, 0.16);
+			border: 1px solid rgba(255, 255, 255, 0.42);
+			backdrop-filter: blur(6px);
+		}
+
+		.copy-btn--hero:hover {
+			background: rgba(255, 255, 255, 0.26);
+			border-color: rgba(255, 255, 255, 0.72);
+		}
+
+		.copy-btn--hero:focus-visible {
+			outline-color: #ffffff;
+		}
+
+		.copy-btn--subtle {
+			min-inline-size: 2.25rem;
+			min-block-size: 2.25rem;
+			padding: 0.35rem 0.6rem;
+			color: var(--text-secondary);
+			background: transparent;
+			border: 1px solid var(--border);
+		}
+
+		.copy-btn--subtle:hover {
+			color: var(--text-primary);
+			background: var(--btn-hover);
+			border-color: var(--accent-link);
+		}
+
+		.copy-btn .icon-check {
+			display: none;
+		}
+
+		.copy-btn[data-copied] .icon-copy {
+			display: none;
+		}
+
+		.copy-btn[data-copied] .icon-check {
+			display: inline-block;
+		}
+
+		.copy-btn[data-copied] {
+			border-color: #63c795;
+		}
+
+		.copy-btn[data-failed] {
+			border-color: #e37682;
+		}
+
+		.copy-tip {
+			position: absolute;
+			inset-block-end: calc(100% + 0.5rem);
+			inset-inline-start: 50%;
+			transform: translateX(-50%) translateY(4px);
+			padding: 0.25rem 0.6rem;
+			border-radius: 6px;
+			font-size: 0.75rem;
+			font-weight: 600;
+			white-space: nowrap;
+			color: var(--tip-fg);
+			background: var(--tip-bg);
+			pointer-events: none;
+			opacity: 0;
+			transition: opacity 0.18s ease, transform 0.18s ease;
+			z-index: 10;
+		}
+
+		.copy-btn[data-copied] + .copy-tip,
+		.copy-btn[data-failed] + .copy-tip {
+			opacity: 1;
+			transform: translateX(-50%) translateY(0);
+		}
+
+		/* Main Stellar Card */
+		.card {
+			background: var(--card-bg);
+			color: var(--text-primary);
+			border-radius: 0.5rem;
+			box-shadow: var(--shadow);
+			overflow: hidden;
+		}
+
+		/* Stellar top nav bar */
+		.card-nav {
+			background: var(--card-alt);
+			border-bottom: 1px solid var(--border);
+			padding: 0.75rem 1.25rem;
+		}
+
+		.card-nav ul {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5rem;
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.card-nav a {
+			display: inline-block;
+			padding: 0.45rem 1.1rem;
+			border-radius: 8px;
+			font-size: 0.9375rem;
+			font-weight: 500;
+			color: var(--text-secondary);
+			text-decoration: none;
+			transition: background-color 0.18s ease, color 0.18s ease;
+		}
+
+		.card-nav a:hover {
+			background: var(--card-bg);
+			color: var(--text-primary);
+		}
+
+		.card-section {
+			padding: clamp(1.75rem, 4.5vw, 3.25rem) clamp(1.25rem, 4.5vw, 3.5rem);
+			border-top: 1px solid var(--border);
+		}
+
+		.card-section:first-of-type {
+			border-top: 0;
+		}
+
+		.section-head {
+			margin-bottom: 1.75rem;
+		}
+
+		.section-head h2 {
+			margin: 0 0 0.75rem 0;
+			font-size: 1.5rem;
+			font-weight: 600;
+			letter-spacing: -0.02em;
+			color: var(--text-primary);
+		}
+
+		.section-head h2::after {
+			content: "";
+			display: block;
+			width: 3.25rem;
+			height: 2px;
+			margin-top: 0.65rem;
+			border-radius: 2px;
+			background: var(--stellar-bar);
+		}
+
+		.section-desc {
+			margin: 0;
+			color: var(--text-secondary);
+			font-size: 0.95rem;
+		}
+
+		/* Metadata description list */
+		.meta-list {
+			display: grid;
+			margin: 0;
+			border-top: 1px solid var(--border);
+		}
+
+		.meta-row {
+			display: grid;
+			grid-template-columns: minmax(9.5rem, 12.5rem) minmax(0, 1fr);
+			gap: 0.5rem 1.25rem;
+			align-items: center;
+			padding: 0.95rem 0.25rem;
+			border-bottom: 1px solid var(--border);
+		}
+
+		.meta-row dt {
+			font-size: 0.875rem;
+			font-weight: 600;
+			color: var(--text-muted);
+		}
+
+		.meta-row dd {
+			margin: 0;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			min-width: 0;
+		}
+
+		.meta-val {
+			font-family: var(--font-mono);
+			font-size: 0.925rem;
+			color: var(--text-primary);
+			overflow-wrap: anywhere;
+		}
+
+		.meta-val--prose {
+			font-family: var(--font-sans);
+		}
+
+		.meta-empty {
+			color: var(--text-muted);
+			font-style: italic;
+			font-size: 0.9rem;
+		}
+
+		/* CLI & JSON snippets */
+		.snippet-grid {
+			display: grid;
+			gap: 1rem;
+			margin-bottom: 1.5rem;
+		}
+
+		.snippet-card {
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background: var(--code-bg);
+			padding: 0.85rem 1rem;
+		}
+
+		.snippet-label {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			margin-bottom: 0.45rem;
+			font-size: 0.8125rem;
+			font-weight: 600;
+			color: var(--text-muted);
+		}
+
+		.snippet-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+		}
+
+		.snippet-code {
+			margin: 0;
+			overflow-x: auto;
+			font-family: var(--font-mono);
+			font-size: 0.9rem;
+			line-height: 1.5;
+			color: var(--text-primary);
+			white-space: pre;
+		}
+
+		.json-preview {
+			margin: 0;
+			padding: 1rem;
+			border: 1px solid var(--border);
+			border-radius: 8px;
+			background: var(--code-bg);
+			overflow-x: auto;
+			font-family: var(--font-mono);
+			font-size: 0.85rem;
+			line-height: 1.6;
+			color: var(--text-primary);
+		}
+
+		.inline-link {
+			color: var(--accent-link);
+			text-decoration: none;
+			border-bottom: 1px dotted currentColor;
+		}
+
+		.inline-link:hover {
+			border-bottom-style: solid;
+		}
+
+		/* Footer */
+		.site-footer {
+			text-align: center;
+			padding-top: 2rem;
+			font-size: 0.875rem;
+			color: rgba(255, 255, 255, 0.78);
+		}
+
+		.site-footer a {
+			color: rgba(255, 255, 255, 0.94);
+			text-decoration: none;
+			border-bottom: 1px dotted rgba(255, 255, 255, 0.5);
+		}
+
+		.site-footer a:hover,
+		.site-footer a:focus-visible {
+			border-bottom-color: #ffffff;
+			color: #ffffff;
+		}
+
+		.site-footer a:focus-visible {
+			outline-color: #ffffff;
+		}
+
+		.footer-sep {
+			margin-inline: 0.45rem;
+			opacity: 0.55;
+		}
+
+		.sr-copy-field {
+			position: fixed;
+			inset-block-start: 0;
+			opacity: 0;
+			pointer-events: none;
+		}
+
+		@media (max-width: 640px) {
+			.wrapper {
+				width: calc(100% - 1.25rem);
+			}
+
+			.meta-row {
+				grid-template-columns: 1fr;
+				gap: 0.25rem;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			html {
+				scroll-behavior: auto;
+			}
+
+			.copy-btn,
+			.copy-tip,
+			.card-nav a {
+				transition: opacity 0.15s ease;
+			}
+
+			.copy-btn:active {
+				transform: none;
+			}
+
+			.copy-tip {
+				transform: translateX(-50%);
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="wrapper">
+		<header class="site-header">
+			<div class="badge-row">
+				<span class="badge">{{.Version}}</span>
+				{{- if .Country}}
+				<span class="badge">{{.Country}}</span>
+				{{- end}}
 			</div>
+			<div class="hero-ip-row">
+				<h1 class="hero-ip" id="my-ip">{{.IP}}</h1>
+				<span class="copy-wrap">
+					<button type="button" class="copy-btn copy-btn--hero" command="--copy" commandfor="my-ip" aria-label="Copy IP address">
+						<svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+						<svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+						<span>Copy</span>
+					</button>
+					<span class="copy-tip" role="status"></span>
+				</span>
+			</div>
+			<p class="hero-sub">Your public IP address &middot; <a href="https://cciicc.cc">cciicc.cc</a></p>
+		</header>
 
-		<!-- Scripts -->
-			<script src="/assets/js/jquery.min.js"></script>
-			<script src="/assets/js/jquery.scrollex.min.js"></script>
-			<script src="/assets/js/jquery.scrolly.min.js"></script>
-			<script src="/assets/js/skel.min.js"></script>
-			<script src="/assets/js/util.js"></script>
-			<!--[if lte IE 8]><script src="/assets/js/ie/respond.min.js"></script><![endif]-->
-			<script src="/assets/js/main.js"></script>
+		<main class="card">
+			<nav class="card-nav" aria-label="Section navigation">
+				<ul>
+					<li><a href="#details">Connection Details</a></li>
+					<li><a href="#cli">CLI &amp; JSON API</a></li>
+				</ul>
+			</nav>
 
-	</body>
+			<section id="details" class="card-section" aria-labelledby="details-heading">
+				<div class="section-head">
+					<h2 id="details-heading">Connection Details</h2>
+					<p class="section-desc">Information detected from your current request and reverse DNS lookup.</p>
+				</div>
+				<dl class="meta-list">
+					<div class="meta-row">
+						<dt>IP Address</dt>
+						<dd>
+							<span class="meta-val" id="detail-ip">{{.IP}}</span>
+							<span class="copy-wrap">
+								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="detail-ip" aria-label="Copy IP address">
+									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+								</button>
+								<span class="copy-tip" role="status"></span>
+							</span>
+						</dd>
+					</div>
+					<div class="meta-row">
+						<dt>IP Version</dt>
+						<dd><span class="meta-val">{{.Version}}</span></dd>
+					</div>
+					<div class="meta-row">
+						<dt>Reverse DNS (PTR)</dt>
+						<dd>
+							{{- if .Hostname}}
+							<span class="meta-val" id="detail-hostname">{{.Hostname}}</span>
+							<span class="copy-wrap">
+								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="detail-hostname" aria-label="Copy reverse DNS hostname">
+									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+								</button>
+								<span class="copy-tip" role="status"></span>
+							</span>
+							{{- else}}
+							<span class="meta-empty">No PTR record found</span>
+							{{- end}}
+						</dd>
+					</div>
+					{{- if .Country}}
+					<div class="meta-row">
+						<dt>Country</dt>
+						<dd><span class="meta-val">{{.Country}}</span></dd>
+					</div>
+					{{- end}}
+					<div class="meta-row">
+						<dt>User-Agent</dt>
+						<dd>
+							{{- if .UserAgent}}
+							<span class="meta-val meta-val--prose">{{.UserAgent}}</span>
+							{{- else}}
+							<span class="meta-empty">Not provided</span>
+							{{- end}}
+						</dd>
+					</div>
+					<div class="meta-row">
+						<dt>Accept-Language</dt>
+						<dd>
+							{{- if .AcceptLanguage}}
+							<span class="meta-val meta-val--prose">{{.AcceptLanguage}}</span>
+							{{- else}}
+							<span class="meta-empty">Not provided</span>
+							{{- end}}
+						</dd>
+					</div>
+				</dl>
+			</section>
+
+			<section id="cli" class="card-section" aria-labelledby="cli-heading">
+				<div class="section-head">
+					<h2 id="cli-heading">CLI &amp; JSON API</h2>
+					<p class="section-desc">CLI tools like <code>curl</code> automatically receive plain text at <code>/</code>, or query <a class="inline-link" href="/json">/json</a> for structured metadata.</p>
+				</div>
+
+				<div class="snippet-grid">
+					<div class="snippet-card">
+						<div class="snippet-label">
+							<span>Plain text IP (CLI auto-detected)</span>
+						</div>
+						<div class="snippet-bar">
+							<pre class="snippet-code"><code id="cmd-plain">curl https://ip.cciicc.cc</code></pre>
+							<span class="copy-wrap">
+								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="cmd-plain" aria-label="Copy plain text curl command">
+									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+								</button>
+								<span class="copy-tip" role="status"></span>
+							</span>
+						</div>
+					</div>
+
+					<div class="snippet-card">
+						<div class="snippet-label">
+							<span>JSON response</span>
+						</div>
+						<div class="snippet-bar">
+							<pre class="snippet-code"><code id="cmd-json">curl https://ip.cciicc.cc/json</code></pre>
+							<span class="copy-wrap">
+								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="cmd-json" aria-label="Copy JSON curl command">
+									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+								</button>
+								<span class="copy-tip" role="status"></span>
+							</span>
+						</div>
+					</div>
+				</div>
+
+				<div class="snippet-card">
+					<div class="snippet-label">
+						<span>Live <code>/json</code> preview</span>
+						<span class="copy-wrap">
+							<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="json-sample" aria-label="Copy JSON preview">
+								<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+								<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+							</button>
+							<span class="copy-tip" role="status"></span>
+						</span>
+					</div>
+					<pre class="json-preview"><code id="json-sample">{{.JSONPreview}}</code></pre>
+				</div>
+			</section>
+		</main>
+
+		<footer class="site-footer">
+			<p>
+				<a href="https://cciicc.cc">cciicc.cc</a>
+				<span class="footer-sep" aria-hidden="true">&middot;</span>
+				<a href="https://github.com/imdhson/ipdb.kr" rel="noopener noreferrer">GitHub</a>
+				<span class="footer-sep" aria-hidden="true">&middot;</span>
+				<a href="/json">JSON API</a>
+			</p>
+		</footer>
+	</div>
+
+	<script nonce="{{.Nonce}}">
+		(() => {
+			const timers = new WeakMap();
+			let lastMessage = '';
+
+			function report(button, ok) {
+				const tip = button.nextElementSibling;
+				if (!tip) return;
+				clearTimeout(timers.get(button));
+				button.removeAttribute('data-copied');
+				button.removeAttribute('data-failed');
+
+				let message = ok ? 'Copied' : 'Copy failed';
+				if (message === lastMessage) message += '\u00A0';
+				lastMessage = message;
+
+				tip.textContent = '';
+				void button.offsetWidth;
+				button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+				requestAnimationFrame(() => {
+					tip.textContent = message;
+				});
+
+				timers.set(button, setTimeout(() => {
+					button.removeAttribute('data-copied');
+					button.removeAttribute('data-failed');
+					tip.textContent = '';
+				}, 2000));
+			}
+
+			function legacyCopy(text) {
+				const previousFocus = document.activeElement;
+				const field = Object.assign(document.createElement('textarea'), { value: text });
+				field.setAttribute('readonly', '');
+				field.className = 'sr-copy-field';
+				document.body.append(field);
+				field.select();
+				try {
+					return document.execCommand('copy');
+				} finally {
+					field.remove();
+					if (previousFocus && typeof previousFocus.focus === 'function') {
+						previousFocus.focus({ preventScroll: true });
+					}
+				}
+			}
+
+			async function copyTarget(button, target) {
+				const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
+				if (!text) return;
+				try {
+					if (navigator.clipboard && navigator.clipboard.writeText) {
+						await navigator.clipboard.writeText(text);
+					} else if (!legacyCopy(text)) {
+						throw new Error('Copy failed');
+					}
+					report(button, true);
+				} catch {
+					if (legacyCopy(text)) {
+						report(button, true);
+					} else {
+						report(button, false);
+					}
+				}
+			}
+
+			if ('CommandEvent' in window) {
+				document.addEventListener('command', (event) => {
+					if (event.command === '--copy' && event.source && event.target) {
+						copyTarget(event.source, event.target);
+					}
+				}, true);
+			} else {
+				document.addEventListener('click', (event) => {
+					if (event.defaultPrevented) return;
+					const button = event.target.closest('button[command="--copy"]');
+					if (!button) return;
+					const targetId = button.getAttribute('commandfor');
+					const target = targetId ? document.getElementById(targetId) : null;
+					if (target) copyTarget(button, target);
+				});
+			}
+		})();
+	</script>
+</body>
 </html>
