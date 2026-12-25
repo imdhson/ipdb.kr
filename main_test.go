@@ -310,8 +310,8 @@ func TestMethodsAndAuxiliaryRoutes(t *testing.T) {
 
 func TestResolveListenAddr(t *testing.T) {
 	t.Setenv("PORT", "")
-	if got := resolveListenAddr(); got != ":8080" {
-		t.Fatalf("default addr = %q, want :8080", got)
+	if got := resolveListenAddr(); got != defaultListenAddr || !strings.HasPrefix(got, ":") {
+		t.Fatalf("default addr = %q, want %q", got, defaultListenAddr)
 	}
 	t.Setenv("PORT", "30004")
 	if got := resolveListenAddr(); got != ":30004" {

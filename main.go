@@ -424,6 +424,8 @@ func (a *app) routes() http.Handler {
 	return mux
 }
 
+const defaultListenAddr = ":8080"
+
 func resolveListenAddr() string {
 	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
 		if strings.HasPrefix(port, ":") {
@@ -431,7 +433,7 @@ func resolveListenAddr() string {
 		}
 		return ":" + port
 	}
-	return ":8080"
+	return defaultListenAddr
 }
 
 func main() {
