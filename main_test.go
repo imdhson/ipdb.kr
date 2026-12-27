@@ -167,6 +167,8 @@ func TestRootBrowserResponseAndSecurityHeaders(t *testing.T) {
 		"US",
 		"en-US,en;q=0.9",
 		"https://github.com/imdhson/ipdb.kr",
+		"https://cciicc.cc/",
+		"← cciicc.cc",
 		"https://ip.cciicc.cc/",
 		"&lt;script&gt;alert(1)&lt;/script&gt;",
 	} {

@@ -164,6 +164,28 @@
 			margin-bottom: 24px;
 		}
 
+		.home-back-row {
+			display: flex;
+			justify-content: flex-end;
+			margin-bottom: 6px;
+		}
+
+		.home-back-link {
+			display: inline-flex;
+			align-items: center;
+			font-size: 12.5px;
+			font-weight: 500;
+			color: var(--muted);
+			white-space: nowrap;
+			transition: color 0.15s ease;
+		}
+
+		.home-back-link:hover {
+			color: var(--text);
+			text-decoration: underline;
+			text-underline-offset: 3px;
+		}
+
 		.brand-row {
 			display: flex;
 			flex-wrap: wrap;
@@ -637,6 +659,9 @@
 <body>
 	<main class="bodysection">
 		<header class="site-header">
+			<div class="home-back-row">
+				<a href="https://cciicc.cc/" class="home-back-link">← cciicc.cc</a>
+			</div>
 			<div class="brand-row">
 				<a href="https://ip.cciicc.cc/" class="brand-link">
 					<span>ip</span><span class="brand-accent">.</span><span>cciicc.cc</span>
