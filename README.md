@@ -6,7 +6,7 @@ A fast, zero-dependency Go service for checking your public IP address, reverse 
 
 | Endpoint | Client | Response |
 | --- | --- | --- |
-| `GET /` | Browser | Lightweight Stellar-inspired web UI with one-click copy, connection details, reverse DNS (PTR), and live JSON preview |
+| `GET /` | Browser | Lightweight Monochrome Pro web UI with one-click copy, connection details, reverse DNS (PTR), and live JSON preview |
 | `GET /` | CLI (`curl`, `wget`, `HTTPie`, `PowerShell`, etc. or `Accept: text/plain`) | Plain-text IP address (`<ip>\n`) with no DNS lookup latency |
 | `GET /json` | Any | Structured JSON (`ip`, `version`, `hostname`, `country`, `user_agent`, `accept_language`) |
 | `GET /robots.txt` | Any | Crawler rules |

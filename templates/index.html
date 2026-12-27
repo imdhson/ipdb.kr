@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<meta name="color-scheme" content="light dark">
+	<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+	<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b">
 	<title>{{.IP}} — ip.cciicc.cc</title>
 	<meta name="description" content="Instant public IP address lookup, reverse DNS (PTR), request metadata, and CLI/JSON API at ip.cciicc.cc.">
 	<meta property="og:title" content="ip.cciicc.cc — Public IP &amp; CLI/JSON API">
@@ -11,108 +13,95 @@
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://ip.cciicc.cc/">
 	<link rel="canonical" href="https://ip.cciicc.cc/">
-	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='100%25' x2='100%25' y2='0%25'%3E%3Cstop offset='15%25' stop-color='%23e37682'/%3E%3Cstop offset='85%25' stop-color='%235f4d93'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23fff' stroke-width='3.5'/%3E%3Cellipse cx='32' cy='32' rx='8' ry='16' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cline x1='16' y1='32' x2='48' y2='32' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+	<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%232dd4b7' stroke-width='3.5'/%3E%3Cellipse cx='32' cy='32' rx='8' ry='16' fill='none' stroke='%23fafafa' stroke-width='2.5'/%3E%3Cline x1='16' y1='32' x2='48' y2='32' stroke='%23fafafa' stroke-width='2.5'/%3E%3C/svg%3E">
 	<style nonce="{{.Nonce}}">
 		:root {
 			color-scheme: light dark;
 
-			/* Signature Stellar palette (light) */
-			--bg-fallback-light: #935d8c;
-			--bg-grad-start-light: #e37682;
-			--bg-grad-end-light: #5f4d93;
-			--card-bg-light: #ffffff;
-			--card-alt-light: #f7f7f7;
-			--code-bg-light: #f4f2f8;
-			--text-primary-light: #3d3a4b;
-			--text-secondary-light: #636363;
-			--text-muted-light: #767286;
-			--border-light: #e2e0e8;
-			--accent-link-light: #5f4d93;
-			--accent-focus-light: #5f4d93;
-			--btn-hover-light: rgba(95, 77, 147, 0.08);
-			--shadow-light: 0 18px 45px rgba(45, 29, 71, 0.22);
-			--tip-bg-light: #2b243c;
-			--tip-fg-light: #ffffff;
+			/* cciicc.cc High-Contrast Monochrome Pro tokens (light default) */
+			--bg-light: #f4f4f5;
+			--bg-dark: #09090b;
+			--surface-light: #ffffff;
+			--surface-dark: #111113;
+			--surface-2-light: #f4f4f5;
+			--surface-2-dark: #18181b;
+			--border-light: #d4d4d8;
+			--border-dark: #27272a;
+			--border-strong-light: #09090b;
+			--border-strong-dark: #fafafa;
+			--text-light: #09090b;
+			--text-dark: #fafafa;
+			--muted-light: #52525b;
+			--muted-dark: #a1a1aa;
+			--brand-light: #26b198;
+			--brand-dark: #2dd4b7;
+			--brand-hover-light: #1e9680;
+			--brand-hover-dark: #52e5cb;
+			--brand-ink-light: #ffffff;
+			--brand-ink-dark: #041f1a;
+			--danger-light: #dc2626;
+			--danger-dark: #f87171;
+			--scroll-thumb-light: #a1a1aa;
+			--scroll-thumb-dark: #3f3f46;
 
-			/* Twilight Stellar palette (dark) */
-			--bg-fallback-dark: #2a1f3d;
-			--bg-grad-start-dark: #5c2a4b;
-			--bg-grad-end-dark: #1d1838;
-			--card-bg-dark: #1c1929;
-			--card-alt-dark: #242036;
-			--code-bg-dark: #14111f;
-			--text-primary-dark: #f2effa;
-			--text-secondary-dark: #c9c3dc;
-			--text-muted-dark: #9c94b8;
-			--border-dark: #352f4d;
-			--accent-link-dark: #b9a4f4;
-			--accent-focus-dark: #8cc9f0;
-			--btn-hover-dark: rgba(140, 201, 240, 0.14);
-			--shadow-dark: 0 20px 50px rgba(0, 0, 0, 0.45);
-			--tip-bg-dark: #f2effa;
-			--tip-fg-dark: #1c1929;
-
-			/* Active tokens (default light) */
-			--bg-fallback: var(--bg-fallback-light);
-			--bg-grad-start: var(--bg-grad-start-light);
-			--bg-grad-end: var(--bg-grad-end-light);
-			--card-bg: var(--card-bg-light);
-			--card-alt: var(--card-alt-light);
-			--code-bg: var(--code-bg-light);
-			--text-primary: var(--text-primary-light);
-			--text-secondary: var(--text-secondary-light);
-			--text-muted: var(--text-muted-light);
+			--bg: var(--bg-light);
+			--surface: var(--surface-light);
+			--surface-2: var(--surface-2-light);
 			--border: var(--border-light);
-			--accent-link: var(--accent-link-light);
-			--accent-focus: var(--accent-focus-light);
-			--btn-hover: var(--btn-hover-light);
-			--shadow: var(--shadow-light);
-			--tip-bg: var(--tip-bg-light);
-			--tip-fg: var(--tip-fg-light);
+			--border-strong: var(--border-strong-light);
+			--text: var(--text-light);
+			--muted: var(--muted-light);
+			--brand: var(--brand-light);
+			--brand-hover: var(--brand-hover-light);
+			--brand-ink: var(--brand-ink-light);
+			--danger: var(--danger-light);
+			--scroll-thumb: var(--scroll-thumb-light);
 
-			--stellar-bar: linear-gradient(90deg, #efa8b0, #a89cc8, #8cc9f0);
-			--font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+			--radius: 6px;
+			--font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
 			--font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+			accent-color: var(--brand);
+			scrollbar-color: var(--scroll-thumb) transparent;
 		}
 
 		@media (prefers-color-scheme: dark) {
 			:root {
-				--bg-fallback: var(--bg-fallback-dark);
-				--bg-grad-start: var(--bg-grad-start-dark);
-				--bg-grad-end: var(--bg-grad-end-dark);
-				--card-bg: var(--card-bg-dark);
-				--card-alt: var(--card-alt-dark);
-				--code-bg: var(--code-bg-dark);
-				--text-primary: var(--text-primary-dark);
-				--text-secondary: var(--text-secondary-dark);
-				--text-muted: var(--text-muted-dark);
+				--bg: var(--bg-dark);
+				--surface: var(--surface-dark);
+				--surface-2: var(--surface-2-dark);
 				--border: var(--border-dark);
-				--accent-link: var(--accent-link-dark);
-				--accent-focus: var(--accent-focus-dark);
-				--btn-hover: var(--btn-hover-dark);
-				--shadow: var(--shadow-dark);
-				--tip-bg: var(--tip-bg-dark);
-				--tip-fg: var(--tip-fg-dark);
+				--border-strong: var(--border-strong-dark);
+				--text: var(--text-dark);
+				--muted: var(--muted-dark);
+				--brand: var(--brand-dark);
+				--brand-hover: var(--brand-hover-dark);
+				--brand-ink: var(--brand-ink-dark);
+				--danger: var(--danger-dark);
+				--scroll-thumb: var(--scroll-thumb-dark);
 			}
 		}
 
 		@supports (color: light-dark(white, black)) {
 			:root {
-				--bg-fallback: light-dark(var(--bg-fallback-light), var(--bg-fallback-dark));
-				--bg-grad-start: light-dark(var(--bg-grad-start-light), var(--bg-grad-start-dark));
-				--bg-grad-end: light-dark(var(--bg-grad-end-light), var(--bg-grad-end-dark));
-				--card-bg: light-dark(var(--card-bg-light), var(--card-bg-dark));
-				--card-alt: light-dark(var(--card-alt-light), var(--card-alt-dark));
-				--code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
-				--text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
-				--text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
-				--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+				--bg: light-dark(var(--bg-light), var(--bg-dark));
+				--surface: light-dark(var(--surface-light), var(--surface-dark));
+				--surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
 				--border: light-dark(var(--border-light), var(--border-dark));
-				--accent-link: light-dark(var(--accent-link-light), var(--accent-link-dark));
-				--accent-focus: light-dark(var(--accent-focus-light), var(--accent-focus-dark));
-				--btn-hover: light-dark(var(--btn-hover-light), var(--btn-hover-dark));
-				--tip-bg: light-dark(var(--tip-bg-light), var(--tip-bg-dark));
-				--tip-fg: light-dark(var(--tip-fg-light), var(--tip-fg-dark));
+				--border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+				--text: light-dark(var(--text-light), var(--text-dark));
+				--muted: light-dark(var(--muted-light), var(--muted-dark));
+				--brand: light-dark(var(--brand-light), var(--brand-dark));
+				--brand-hover: light-dark(var(--brand-hover-light), var(--brand-hover-dark));
+				--brand-ink: light-dark(var(--brand-ink-light), var(--brand-ink-dark));
+				--danger: light-dark(var(--danger-light), var(--danger-dark));
+				--scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+			}
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			html {
+				scroll-behavior: smooth;
 			}
 		}
 
@@ -120,23 +109,34 @@
 			box-sizing: border-box;
 		}
 
-		html {
-			scroll-behavior: smooth;
-		}
-
 		body {
 			margin: 0;
+			padding:
+				max(24px, env(safe-area-inset-top, 0px))
+				max(16px, env(safe-area-inset-right, 0px))
+				max(24px, env(safe-area-inset-bottom, 0px))
+				max(16px, env(safe-area-inset-left, 0px));
 			min-height: 100dvh;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			background-color: var(--bg);
+			color: var(--text);
 			font-family: var(--font-sans);
-			font-size: 16px;
-			line-height: 1.65;
-			color: var(--text-primary);
-			background-color: var(--bg-fallback);
-			background-image:
-				radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.14), transparent 45%),
-				linear-gradient(45deg, var(--bg-grad-start) 15%, var(--bg-grad-end) 85%);
-			background-attachment: fixed;
+			font-size: 15px;
+			line-height: 1.6;
 			-webkit-font-smoothing: antialiased;
+		}
+
+		a {
+			color: inherit;
+			text-decoration: none;
+		}
+
+		a:focus-visible,
+		button:focus-visible {
+			outline: 2px solid var(--brand);
+			outline-offset: 2px;
 		}
 
 		h1, h2, h3 {
@@ -147,145 +147,185 @@
 			text-wrap: pretty;
 		}
 
-		.wrapper {
-			width: min(56rem, calc(100% - 2rem));
-			margin-inline: auto;
-			padding-block: clamp(2.25rem, 6vw, 4.5rem) 3rem;
+		/* Main container matching cciicc.cc .bodysection */
+		.bodysection {
+			position: relative;
+			width: 100%;
+			max-width: 680px;
+			margin: auto 0;
+			background-color: var(--surface);
+			border: 1.5px solid var(--border-strong);
+			border-radius: var(--radius);
+			padding: 40px 36px 28px;
 		}
 
-		/* Header (Stellar alt style) */
+		/* Header */
 		.site-header {
-			text-align: center;
-			color: #ffffff;
-			padding-block: 0.5rem 2.75rem;
+			margin-bottom: 24px;
+		}
+
+		.brand-row {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			margin-bottom: 10px;
+		}
+
+		.brand-link {
+			display: inline-flex;
+			align-items: baseline;
+			gap: 2px;
+			font-size: 22px;
+			font-weight: 700;
+			letter-spacing: -0.03em;
+			line-height: 1.1;
+			color: var(--text);
+		}
+
+		.brand-accent {
+			color: var(--brand);
 		}
 
 		.badge-row {
 			display: inline-flex;
 			flex-wrap: wrap;
 			align-items: center;
-			justify-content: center;
-			gap: 0.5rem;
-			margin-bottom: 1rem;
+			gap: 6px;
 		}
 
-		.badge {
+		.pin-badge {
+			font-family: var(--font-mono);
+			font-size: 11.5px;
+			font-weight: 700;
+			padding: 3px 8px;
+			border-radius: 4px;
+			border: 1px solid var(--brand);
+			color: var(--brand);
+			white-space: nowrap;
+		}
+
+		.meta-pill {
 			display: inline-flex;
 			align-items: center;
-			padding: 0.2rem 0.75rem;
+			padding: 3px 9px;
+			border: 1px solid var(--border);
 			border-radius: 999px;
-			font-size: 0.8125rem;
+			background: var(--surface-2);
+			font-family: var(--font-mono);
+			font-size: 11.5px;
 			font-weight: 600;
-			letter-spacing: 0.04em;
-			color: #ffffff;
-			background: rgba(255, 255, 255, 0.16);
-			border: 1px solid rgba(255, 255, 255, 0.3);
-			backdrop-filter: blur(6px);
+			color: var(--muted);
+			white-space: nowrap;
 		}
 
-		.hero-ip-row {
+		.subtitle {
+			margin: 0;
+			color: var(--muted);
+			font-size: 14px;
+			line-height: 1.6;
+		}
+
+		/* Hero IP Box */
+		.hero-box {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			justify-content: center;
-			gap: 0.75rem 1rem;
-			margin-bottom: 0.75rem;
+			justify-content: space-between;
+			gap: 14px;
+			padding: 18px 20px;
+			margin-bottom: 24px;
+			border: 1.5px solid var(--border-strong);
+			border-radius: var(--radius);
+			background: var(--surface-2);
+		}
+
+		.hero-ip-group {
+			min-width: 0;
+			flex: 1 1 220px;
+		}
+
+		.hero-label {
+			display: block;
+			margin-bottom: 4px;
+			font-size: 11.5px;
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: var(--muted);
 		}
 
 		.hero-ip {
 			margin: 0;
 			font-family: var(--font-mono);
-			font-size: clamp(1.65rem, 5.5vw, 3.15rem);
-			font-weight: 600;
-			letter-spacing: -0.02em;
-			line-height: 1.15;
+			font-size: clamp(22px, 5vw, 32px);
+			font-weight: 700;
+			letter-spacing: -0.025em;
+			line-height: 1.2;
 			font-variant-numeric: tabular-nums;
 			overflow-wrap: anywhere;
-			color: #ffffff;
-			text-shadow: 0 2px 14px rgba(30, 16, 54, 0.22);
+			color: var(--text);
 		}
 
-		.hero-sub {
-			margin: 0;
-			font-size: 1.0625rem;
-			color: rgba(255, 255, 255, 0.86);
-		}
-
-		.hero-sub a {
-			color: #ffffff;
-			text-decoration: none;
-			border-bottom: 1px dotted rgba(255, 255, 255, 0.65);
-			transition: border-color 0.2s ease, opacity 0.2s ease;
-		}
-
-		.hero-sub a:hover,
-		.hero-sub a:focus-visible {
-			border-bottom-color: #ffffff;
-			opacity: 0.95;
-		}
-
-		/* Hero copy button */
+		/* Buttons matching cciicc.cc .btn / .btn--primary */
 		.copy-wrap {
 			position: relative;
 			display: inline-flex;
 			align-items: center;
+			flex: none;
 		}
 
-		.copy-btn {
+		.btn {
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			gap: 0.4rem;
-			min-inline-size: 2.5rem;
-			min-block-size: 2.5rem;
-			padding: 0.45rem 0.9rem;
-			border-radius: 8px;
+			gap: 6px;
+			min-inline-size: 40px;
+			min-block-size: 40px;
+			padding: 0 16px;
+			border-radius: var(--radius);
+			border: 1.5px solid var(--border);
+			background: var(--surface);
+			color: var(--text);
 			font: inherit;
-			font-size: 0.875rem;
-			font-weight: 500;
+			font-size: 13.5px;
+			font-weight: 700;
 			cursor: pointer;
-			transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+			white-space: nowrap;
+			transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 		}
 
-		.copy-btn:active {
-			transform: translateY(1px);
+		.btn:hover {
+			border-color: var(--border-strong);
+			background: var(--surface-2);
 		}
 
-		.copy-btn:focus-visible,
-		a:focus-visible {
-			outline: 2px solid var(--accent-focus);
-			outline-offset: 2px;
+		.btn--primary {
+			min-block-size: 44px;
+			padding: 0 18px;
+			background: var(--text);
+			color: var(--surface);
+			border-color: var(--text);
 		}
 
-		.copy-btn--hero {
-			color: #ffffff;
-			background: rgba(255, 255, 255, 0.16);
-			border: 1px solid rgba(255, 255, 255, 0.42);
-			backdrop-filter: blur(6px);
+		.btn--primary:hover {
+			opacity: 0.86;
+			background: var(--text);
+			color: var(--surface);
+			border-color: var(--text);
 		}
 
-		.copy-btn--hero:hover {
-			background: rgba(255, 255, 255, 0.26);
-			border-color: rgba(255, 255, 255, 0.72);
+		.btn--icon {
+			min-inline-size: 34px;
+			min-block-size: 34px;
+			padding: 0 8px;
+			border-width: 1px;
+			color: var(--muted);
 		}
 
-		.copy-btn--hero:focus-visible {
-			outline-color: #ffffff;
-		}
-
-		.copy-btn--subtle {
-			min-inline-size: 2.25rem;
-			min-block-size: 2.25rem;
-			padding: 0.35rem 0.6rem;
-			color: var(--text-secondary);
-			background: transparent;
-			border: 1px solid var(--border);
-		}
-
-		.copy-btn--subtle:hover {
-			color: var(--text-primary);
-			background: var(--btn-hover);
-			border-color: var(--accent-link);
+		.btn--icon:hover {
+			color: var(--text);
 		}
 
 		.copy-btn .icon-check {
@@ -301,28 +341,28 @@
 		}
 
 		.copy-btn[data-copied] {
-			border-color: #63c795;
+			border-color: var(--brand);
 		}
 
 		.copy-btn[data-failed] {
-			border-color: #e37682;
+			border-color: var(--danger);
 		}
 
 		.copy-tip {
 			position: absolute;
-			inset-block-end: calc(100% + 0.5rem);
+			inset-block-end: calc(100% + 6px);
 			inset-inline-start: 50%;
 			transform: translateX(-50%) translateY(4px);
-			padding: 0.25rem 0.6rem;
-			border-radius: 6px;
-			font-size: 0.75rem;
-			font-weight: 600;
+			padding: 3px 8px;
+			border-radius: 4px;
+			font-size: 11.5px;
+			font-weight: 700;
 			white-space: nowrap;
-			color: var(--tip-fg);
-			background: var(--tip-bg);
+			color: var(--surface);
+			background: var(--text);
 			pointer-events: none;
 			opacity: 0;
-			transition: opacity 0.18s ease, transform 0.18s ease;
+			transition: opacity 0.15s ease, transform 0.15s ease;
 			z-index: 10;
 		}
 
@@ -332,105 +372,111 @@
 			transform: translateX(-50%) translateY(0);
 		}
 
-		/* Main Stellar Card */
-		.card {
-			background: var(--card-bg);
-			color: var(--text-primary);
-			border-radius: 0.5rem;
-			box-shadow: var(--shadow);
-			overflow: hidden;
+		/* Section navigation matching cciicc.cc .legal-toc */
+		.section-nav {
+			margin-bottom: 24px;
 		}
 
-		/* Stellar top nav bar */
-		.card-nav {
-			background: var(--card-alt);
-			border-bottom: 1px solid var(--border);
-			padding: 0.75rem 1.25rem;
-		}
-
-		.card-nav ul {
-			display: flex;
-			flex-wrap: wrap;
-			justify-content: center;
-			gap: 0.5rem;
+		.section-nav ul {
 			list-style: none;
 			margin: 0;
 			padding: 0;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
 		}
 
-		.card-nav a {
-			display: inline-block;
-			padding: 0.45rem 1.1rem;
-			border-radius: 8px;
-			font-size: 0.9375rem;
-			font-weight: 500;
-			color: var(--text-secondary);
-			text-decoration: none;
-			transition: background-color 0.18s ease, color 0.18s ease;
-		}
-
-		.card-nav a:hover {
-			background: var(--card-bg);
-			color: var(--text-primary);
-		}
-
-		.card-section {
-			padding: clamp(1.75rem, 4.5vw, 3.25rem) clamp(1.25rem, 4.5vw, 3.5rem);
-			border-top: 1px solid var(--border);
-		}
-
-		.card-section:first-of-type {
-			border-top: 0;
-		}
-
-		.section-head {
-			margin-bottom: 1.75rem;
-		}
-
-		.section-head h2 {
-			margin: 0 0 0.75rem 0;
-			font-size: 1.5rem;
+		.section-nav a {
+			display: inline-flex;
+			align-items: center;
+			padding: 5px 12px;
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			background: var(--surface-2);
+			font-size: 13px;
 			font-weight: 600;
-			letter-spacing: -0.02em;
-			color: var(--text-primary);
+			color: var(--text);
+			transition: border-color 0.15s ease, background-color 0.15s ease;
 		}
 
-		.section-head h2::after {
-			content: "";
-			display: block;
-			width: 3.25rem;
-			height: 2px;
-			margin-top: 0.65rem;
-			border-radius: 2px;
-			background: var(--stellar-bar);
+		.section-nav a:hover {
+			border-color: var(--border-strong);
+			background: var(--surface);
+		}
+
+		/* Content Sections */
+		.doc-section {
+			margin-top: 28px;
+			scroll-margin-top: 20px;
+		}
+
+		.doc-section:first-of-type {
+			margin-top: 0;
+		}
+
+		.section-title {
+			margin: 0 0 12px;
+			padding-bottom: 8px;
+			border-bottom: 1.5px solid var(--border-strong);
+			font-size: 16.5px;
+			font-weight: 700;
+			letter-spacing: -0.02em;
+			color: var(--text);
 		}
 
 		.section-desc {
-			margin: 0;
-			color: var(--text-secondary);
-			font-size: 0.95rem;
+			margin: 0 0 14px;
+			font-size: 13.5px;
+			color: var(--muted);
 		}
 
-		/* Metadata description list */
+		.section-desc code {
+			font-family: var(--font-mono);
+			font-size: 12.5px;
+			padding: 1px 5px;
+			border: 1px solid var(--border);
+			border-radius: 4px;
+			background: var(--surface-2);
+			color: var(--text);
+		}
+
+		.inline-link {
+			color: var(--brand);
+			font-weight: 700;
+			text-decoration: underline;
+			text-underline-offset: 3px;
+		}
+
+		.inline-link:hover {
+			color: var(--brand-hover);
+		}
+
+		/* Metadata Table-List matching cciicc.cc table-wrap */
 		.meta-list {
-			display: grid;
 			margin: 0;
-			border-top: 1px solid var(--border);
+			border: 1px solid var(--border);
+			border-radius: var(--radius);
+			overflow: hidden;
 		}
 
 		.meta-row {
 			display: grid;
-			grid-template-columns: minmax(9.5rem, 12.5rem) minmax(0, 1fr);
-			gap: 0.5rem 1.25rem;
+			grid-template-columns: 150px minmax(0, 1fr);
+			gap: 8px 16px;
 			align-items: center;
-			padding: 0.95rem 0.25rem;
+			padding: 11px 14px;
 			border-bottom: 1px solid var(--border);
+			background: var(--surface);
+		}
+
+		.meta-row:last-child {
+			border-bottom: none;
 		}
 
 		.meta-row dt {
-			font-size: 0.875rem;
-			font-weight: 600;
-			color: var(--text-muted);
+			font-size: 13px;
+			font-weight: 700;
+			color: var(--muted);
 		}
 
 		.meta-row dd {
@@ -438,14 +484,14 @@
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: 0.75rem;
+			gap: 10px;
 			min-width: 0;
 		}
 
 		.meta-val {
 			font-family: var(--font-mono);
-			font-size: 0.925rem;
-			color: var(--text-primary);
+			font-size: 13.5px;
+			color: var(--text);
 			overflow-wrap: anywhere;
 		}
 
@@ -454,103 +500,90 @@
 		}
 
 		.meta-empty {
-			color: var(--text-muted);
-			font-style: italic;
-			font-size: 0.9rem;
+			color: var(--muted);
+			font-size: 13px;
 		}
 
-		/* CLI & JSON snippets */
+		/* CLI & JSON Cards */
 		.snippet-grid {
 			display: grid;
-			gap: 1rem;
-			margin-bottom: 1.5rem;
+			gap: 10px;
+			margin-bottom: 12px;
 		}
 
 		.snippet-card {
 			border: 1px solid var(--border);
-			border-radius: 8px;
-			background: var(--code-bg);
-			padding: 0.85rem 1rem;
+			border-radius: var(--radius);
+			background: var(--surface-2);
+			padding: 11px 14px;
 		}
 
 		.snippet-label {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: 0.75rem;
-			margin-bottom: 0.45rem;
-			font-size: 0.8125rem;
-			font-weight: 600;
-			color: var(--text-muted);
+			gap: 8px;
+			margin-bottom: 6px;
+			font-size: 12px;
+			font-weight: 700;
+			color: var(--muted);
 		}
 
 		.snippet-bar {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: 0.75rem;
+			gap: 10px;
 		}
 
 		.snippet-code {
 			margin: 0;
 			overflow-x: auto;
 			font-family: var(--font-mono);
-			font-size: 0.9rem;
+			font-size: 13px;
 			line-height: 1.5;
-			color: var(--text-primary);
+			color: var(--text);
 			white-space: pre;
 		}
 
 		.json-preview {
 			margin: 0;
-			padding: 1rem;
+			padding: 12px 14px;
 			border: 1px solid var(--border);
-			border-radius: 8px;
-			background: var(--code-bg);
+			border-radius: var(--radius);
+			background: var(--surface);
 			overflow-x: auto;
 			font-family: var(--font-mono);
-			font-size: 0.85rem;
+			font-size: 12.5px;
 			line-height: 1.6;
-			color: var(--text-primary);
+			color: var(--text);
 		}
 
-		.inline-link {
-			color: var(--accent-link);
-			text-decoration: none;
-			border-bottom: 1px dotted currentColor;
-		}
-
-		.inline-link:hover {
-			border-bottom-style: solid;
-		}
-
-		/* Footer */
+		/* Footer matching cciicc.cc footer */
 		.site-footer {
-			text-align: center;
-			padding-top: 2rem;
-			font-size: 0.875rem;
-			color: rgba(255, 255, 255, 0.78);
+			margin-top: 28px;
+			padding-top: 14px;
+			border-top: 1px solid var(--border);
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px 14px;
+			font-size: 12.5px;
+			color: var(--muted);
 		}
 
-		.site-footer a {
-			color: rgba(255, 255, 255, 0.94);
-			text-decoration: none;
-			border-bottom: 1px dotted rgba(255, 255, 255, 0.5);
+		.footer-links {
+			display: inline-flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 12px;
 		}
 
-		.site-footer a:hover,
-		.site-footer a:focus-visible {
-			border-bottom-color: #ffffff;
-			color: #ffffff;
-		}
-
-		.site-footer a:focus-visible {
-			outline-color: #ffffff;
-		}
-
-		.footer-sep {
-			margin-inline: 0.45rem;
-			opacity: 0.55;
+		.site-footer a:hover {
+			color: var(--text);
+			text-decoration: underline;
+			text-underline-offset: 3px;
 		}
 
 		.sr-copy-field {
@@ -560,30 +593,39 @@
 			pointer-events: none;
 		}
 
-		@media (max-width: 640px) {
-			.wrapper {
-				width: calc(100% - 1.25rem);
+		@media (max-width: 520px) {
+			body {
+				padding:
+					max(16px, env(safe-area-inset-top, 0px))
+					max(12px, env(safe-area-inset-right, 0px))
+					max(16px, env(safe-area-inset-bottom, 0px))
+					max(12px, env(safe-area-inset-left, 0px));
+			}
+
+			.bodysection {
+				padding: 28px 20px 22px;
+			}
+
+			.hero-box {
+				padding: 14px 16px;
+			}
+
+			.hero-box .copy-wrap,
+			.hero-box .btn--primary {
+				width: 100%;
 			}
 
 			.meta-row {
 				grid-template-columns: 1fr;
-				gap: 0.25rem;
+				gap: 4px;
 			}
 		}
 
 		@media (prefers-reduced-motion: reduce) {
-			html {
-				scroll-behavior: auto;
-			}
-
-			.copy-btn,
+			.btn,
 			.copy-tip,
-			.card-nav a {
+			.section-nav a {
 				transition: opacity 0.15s ease;
-			}
-
-			.copy-btn:active {
-				transform: none;
 			}
 
 			.copy-tip {
@@ -593,171 +635,172 @@
 	</style>
 </head>
 <body>
-	<div class="wrapper">
+	<main class="bodysection">
 		<header class="site-header">
-			<div class="badge-row">
-				<span class="badge">{{.Version}}</span>
-				{{- if .Country}}
-				<span class="badge">{{.Country}}</span>
-				{{- end}}
+			<div class="brand-row">
+				<a href="https://ip.cciicc.cc/" class="brand-link">
+					<span>ip</span><span class="brand-accent">.</span><span>cciicc.cc</span>
+				</a>
+				<div class="badge-row">
+					<span class="pin-badge">{{.Version}}</span>
+					{{- if .Country}}
+					<span class="meta-pill">{{.Country}}</span>
+					{{- end}}
+				</div>
 			</div>
-			<div class="hero-ip-row">
-				<h1 class="hero-ip" id="my-ip">{{.IP}}</h1>
-				<span class="copy-wrap">
-					<button type="button" class="copy-btn copy-btn--hero" command="--copy" commandfor="my-ip" aria-label="Copy IP address">
-						<svg class="icon-copy" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-						<svg class="icon-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-						<span>Copy</span>
-					</button>
-					<span class="copy-tip" role="status"></span>
-				</span>
-			</div>
-			<p class="hero-sub">Your public IP address &middot; <a href="https://ip.cciicc.cc/">ip.cciicc.cc</a></p>
+			<p class="subtitle">Instant public IP address, reverse DNS (PTR), and CLI/JSON metadata.</p>
 		</header>
 
-		<main class="card">
-			<nav class="card-nav" aria-label="Section navigation">
-				<ul>
-					<li><a href="#details">Connection Details</a></li>
-					<li><a href="#cli">CLI &amp; JSON API</a></li>
-				</ul>
-			</nav>
+		<div class="hero-box">
+			<div class="hero-ip-group">
+				<span class="hero-label">Your Public IP Address</span>
+				<h1 class="hero-ip" id="my-ip">{{.IP}}</h1>
+			</div>
+			<span class="copy-wrap">
+				<button type="button" class="btn btn--primary copy-btn" command="--copy" commandfor="my-ip" aria-label="Copy IP address">
+					<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+					<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+					<span>Copy IP</span>
+				</button>
+				<span class="copy-tip" role="status"></span>
+			</span>
+		</div>
 
-			<section id="details" class="card-section" aria-labelledby="details-heading">
-				<div class="section-head">
-					<h2 id="details-heading">Connection Details</h2>
-					<p class="section-desc">Information detected from your current request and reverse DNS lookup.</p>
+		<nav class="section-nav" aria-label="Section navigation">
+			<ul>
+				<li><a href="#details">Connection Details</a></li>
+				<li><a href="#cli">CLI &amp; JSON API</a></li>
+			</ul>
+		</nav>
+
+		<section id="details" class="doc-section" aria-labelledby="details-heading">
+			<h2 id="details-heading" class="section-title">Connection Details</h2>
+			<p class="section-desc">Detected directly from your request headers and reverse DNS lookup.</p>
+			<dl class="meta-list">
+				<div class="meta-row">
+					<dt>IP Address</dt>
+					<dd>
+						<span class="meta-val" id="detail-ip">{{.IP}}</span>
+						<span class="copy-wrap">
+							<button type="button" class="btn btn--icon copy-btn" command="--copy" commandfor="detail-ip" aria-label="Copy IP address">
+								<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+								<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+							</button>
+							<span class="copy-tip" role="status"></span>
+						</span>
+					</dd>
 				</div>
-				<dl class="meta-list">
-					<div class="meta-row">
-						<dt>IP Address</dt>
-						<dd>
-							<span class="meta-val" id="detail-ip">{{.IP}}</span>
-							<span class="copy-wrap">
-								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="detail-ip" aria-label="Copy IP address">
-									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-								</button>
-								<span class="copy-tip" role="status"></span>
-							</span>
-						</dd>
-					</div>
-					<div class="meta-row">
-						<dt>IP Version</dt>
-						<dd><span class="meta-val">{{.Version}}</span></dd>
-					</div>
-					<div class="meta-row">
-						<dt>Reverse DNS (PTR)</dt>
-						<dd>
-							{{- if .Hostname}}
-							<span class="meta-val" id="detail-hostname">{{.Hostname}}</span>
-							<span class="copy-wrap">
-								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="detail-hostname" aria-label="Copy reverse DNS hostname">
-									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-								</button>
-								<span class="copy-tip" role="status"></span>
-							</span>
-							{{- else}}
-							<span class="meta-empty">No PTR record found</span>
-							{{- end}}
-						</dd>
-					</div>
-					{{- if .Country}}
-					<div class="meta-row">
-						<dt>Country</dt>
-						<dd><span class="meta-val">{{.Country}}</span></dd>
-					</div>
-					{{- end}}
-					<div class="meta-row">
-						<dt>User-Agent</dt>
-						<dd>
-							{{- if .UserAgent}}
-							<span class="meta-val meta-val--prose">{{.UserAgent}}</span>
-							{{- else}}
-							<span class="meta-empty">Not provided</span>
-							{{- end}}
-						</dd>
-					</div>
-					<div class="meta-row">
-						<dt>Accept-Language</dt>
-						<dd>
-							{{- if .AcceptLanguage}}
-							<span class="meta-val meta-val--prose">{{.AcceptLanguage}}</span>
-							{{- else}}
-							<span class="meta-empty">Not provided</span>
-							{{- end}}
-						</dd>
-					</div>
-				</dl>
-			</section>
-
-			<section id="cli" class="card-section" aria-labelledby="cli-heading">
-				<div class="section-head">
-					<h2 id="cli-heading">CLI &amp; JSON API</h2>
-					<p class="section-desc">CLI tools like <code>curl</code> automatically receive plain text at <code>/</code>, or query <a class="inline-link" href="/json">/json</a> for structured metadata.</p>
+				<div class="meta-row">
+					<dt>IP Version</dt>
+					<dd><span class="meta-val">{{.Version}}</span></dd>
 				</div>
+				<div class="meta-row">
+					<dt>Reverse DNS (PTR)</dt>
+					<dd>
+						{{- if .Hostname}}
+						<span class="meta-val" id="detail-hostname">{{.Hostname}}</span>
+						<span class="copy-wrap">
+							<button type="button" class="btn btn--icon copy-btn" command="--copy" commandfor="detail-hostname" aria-label="Copy reverse DNS hostname">
+								<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+								<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+							</button>
+							<span class="copy-tip" role="status"></span>
+						</span>
+						{{- else}}
+						<span class="meta-empty">No PTR record found</span>
+						{{- end}}
+					</dd>
+				</div>
+				{{- if .Country}}
+				<div class="meta-row">
+					<dt>Country</dt>
+					<dd><span class="meta-val">{{.Country}}</span></dd>
+				</div>
+				{{- end}}
+				<div class="meta-row">
+					<dt>User-Agent</dt>
+					<dd>
+						{{- if .UserAgent}}
+						<span class="meta-val meta-val--prose">{{.UserAgent}}</span>
+						{{- else}}
+						<span class="meta-empty">Not provided</span>
+						{{- end}}
+					</dd>
+				</div>
+				<div class="meta-row">
+					<dt>Accept-Language</dt>
+					<dd>
+						{{- if .AcceptLanguage}}
+						<span class="meta-val meta-val--prose">{{.AcceptLanguage}}</span>
+						{{- else}}
+						<span class="meta-empty">Not provided</span>
+						{{- end}}
+					</dd>
+				</div>
+			</dl>
+		</section>
 
-				<div class="snippet-grid">
-					<div class="snippet-card">
-						<div class="snippet-label">
-							<span>Plain text IP (CLI auto-detected)</span>
-						</div>
-						<div class="snippet-bar">
-							<pre class="snippet-code"><code id="cmd-plain">curl https://ip.cciicc.cc</code></pre>
-							<span class="copy-wrap">
-								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="cmd-plain" aria-label="Copy plain text curl command">
-									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-								</button>
-								<span class="copy-tip" role="status"></span>
-							</span>
-						</div>
+		<section id="cli" class="doc-section" aria-labelledby="cli-heading">
+			<h2 id="cli-heading" class="section-title">CLI &amp; JSON API</h2>
+			<p class="section-desc">CLI tools like <code>curl</code> automatically receive plain text at <code>/</code>, or query <a class="inline-link" href="/json">/json</a> for structured metadata.</p>
+
+			<div class="snippet-grid">
+				<div class="snippet-card">
+					<div class="snippet-label">
+						<span>Plain text IP (CLI auto-detected)</span>
 					</div>
-
-					<div class="snippet-card">
-						<div class="snippet-label">
-							<span>JSON response</span>
-						</div>
-						<div class="snippet-bar">
-							<pre class="snippet-code"><code id="cmd-json">curl https://ip.cciicc.cc/json</code></pre>
-							<span class="copy-wrap">
-								<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="cmd-json" aria-label="Copy JSON curl command">
-									<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-									<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-								</button>
-								<span class="copy-tip" role="status"></span>
-							</span>
-						</div>
+					<div class="snippet-bar">
+						<pre class="snippet-code"><code id="cmd-plain">curl https://ip.cciicc.cc</code></pre>
+						<span class="copy-wrap">
+							<button type="button" class="btn btn--icon copy-btn" command="--copy" commandfor="cmd-plain" aria-label="Copy plain text curl command">
+								<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+								<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+							</button>
+							<span class="copy-tip" role="status"></span>
+						</span>
 					</div>
 				</div>
 
 				<div class="snippet-card">
 					<div class="snippet-label">
-						<span>Live <code>/json</code> preview</span>
+						<span>JSON response</span>
+					</div>
+					<div class="snippet-bar">
+						<pre class="snippet-code"><code id="cmd-json">curl https://ip.cciicc.cc/json</code></pre>
 						<span class="copy-wrap">
-							<button type="button" class="copy-btn copy-btn--subtle" command="--copy" commandfor="json-sample" aria-label="Copy JSON preview">
+							<button type="button" class="btn btn--icon copy-btn" command="--copy" commandfor="cmd-json" aria-label="Copy JSON curl command">
 								<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-								<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+								<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
 							</button>
 							<span class="copy-tip" role="status"></span>
 						</span>
 					</div>
-					<pre class="json-preview"><code id="json-sample">{{.JSONPreview}}</code></pre>
 				</div>
-			</section>
-		</main>
+			</div>
+
+			<div class="snippet-card">
+				<div class="snippet-label">
+					<span>Live /json preview</span>
+					<span class="copy-wrap">
+						<button type="button" class="btn btn--icon copy-btn" command="--copy" commandfor="json-sample" aria-label="Copy JSON preview">
+							<svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+							<svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+						</button>
+						<span class="copy-tip" role="status"></span>
+					</span>
+				</div>
+				<pre class="json-preview"><code id="json-sample">{{.JSONPreview}}</code></pre>
+			</div>
+		</section>
 
 		<footer class="site-footer">
-			<p>
-				<a href="https://ip.cciicc.cc/">ip.cciicc.cc</a>
-				<span class="footer-sep" aria-hidden="true">&middot;</span>
-				<a href="https://github.com/imdhson/ipdb.kr" rel="noopener noreferrer">GitHub</a>
-				<span class="footer-sep" aria-hidden="true">&middot;</span>
+			<a href="https://ip.cciicc.cc/">ip.cciicc.cc</a>
+			<div class="footer-links">
 				<a href="/json">JSON API</a>
-			</p>
+				<a href="https://github.com/imdhson/ipdb.kr" rel="noopener noreferrer">GitHub</a>
+			</div>
 		</footer>
-	</div>
+	</main>
 
 	<script nonce="{{.Nonce}}">
 		(() => {
